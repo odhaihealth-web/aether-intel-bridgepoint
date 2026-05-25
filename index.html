@@ -1,0 +1,566 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BridgePoint — Benefits Navigator (Demo)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    :root {
+      --navy: #1B2A4A;
+      --teal: #0D9B8A;
+      --teal-light: #E6F7F5;
+      --amber: #F59E0B;
+      --green: #10B981;
+      --bg: #F4F6FA;
+    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; }
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .stagger { opacity: 0; animation: fadeUp 0.4s ease forwards; }
+    .stagger:nth-child(1) { animation-delay: 0.05s; }
+    .stagger:nth-child(2) { animation-delay: 0.1s; }
+    .stagger:nth-child(3) { animation-delay: 0.15s; }
+    .stagger:nth-child(4) { animation-delay: 0.2s; }
+    .btn-primary { background: var(--teal); color: white; border-radius: 8px; padding: 9px 18px; font-weight: 600; border: none; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    .btn-primary:hover { background: #0b8a7a; }
+    .btn-navy { background: var(--navy); color: white; border-radius: 8px; padding: 9px 18px; font-weight: 600; border: none; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    .btn-navy:hover { background: #14213a; }
+    .btn-outline { background: white; color: var(--navy); border: 2px solid var(--navy); border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    .btn-outline:hover { background: var(--navy); color: white; }
+    .badge-enrolled { background: #D1FAE5; color: #065F46; padding: 3px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+    .badge-eligible { background: #FEE2E2; color: #991B1B; padding: 3px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+    .badge-gap { background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+    .badge-complete { background: #D1FAE5; color: #065F46; padding: 3px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; display: inline-block; }
+    .sidebar { position: fixed; left: 0; top: 0; height: 100%; width: 220px; background: var(--navy); display: none; flex-direction: column; z-index: 40; overflow-y: auto; }
+    .sidebar.visible { display: flex; }
+    .sidebar-link { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: rgba(255,255,255,0.65); font-size: 0.85rem; cursor: pointer; border-radius: 6px; margin: 2px 8px; transition: all 0.15s; background: none; border: none; text-align: left; width: calc(100% - 16px); }
+    .sidebar-link:hover { background: rgba(255,255,255,0.12); color: white; }
+    .main-wrap { margin-left: 220px; }
+    .topnav { background: white; border-bottom: 1.5px solid #E5E7EB; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30; }
+    .patient-card { background: white; border-radius: 12px; border: 1.5px solid #E5E7EB; padding: 18px 20px; cursor: pointer; transition: all 0.18s; }
+    .patient-card:hover { border-color: var(--teal); box-shadow: 0 4px 18px rgba(13,155,138,0.13); transform: translateY(-2px); }
+    .patient-card.has-gap { border-left: 4px solid var(--amber); }
+    .stat-card { background: white; border-radius: 12px; padding: 18px 20px; border: 1.5px solid #E5E7EB; }
+    .card { background: white; border-radius: 12px; border: 1.5px solid #E5E7EB; padding: 22px 24px; }
+    .enroll-card { border-radius: 12px; padding: 16px; border: 2px solid #E5E7EB; }
+    .enroll-card.green { border-color: var(--green); background: #F0FDF4; }
+    .enroll-card.amber { border-color: var(--amber); background: #FFFBEB; }
+    .toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: #065F46; color: white; padding: 12px 18px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.18); animation: fadeUp 0.3s ease forwards; opacity: 0; }
+    input, textarea, select { border: 1.5px solid #D1D5DB; border-radius: 8px; padding: 9px 13px; font-size: 0.9rem; outline: none; transition: border 0.15s; font-family: inherit; }
+    input:focus, textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,155,138,0.1); }
+    .demo-badge { position: fixed; top: 12px; right: 16px; background: rgba(239,68,68,0.1); color: #EF4444; font-size: 0.68rem; font-weight: 800; letter-spacing: 2px; padding: 3px 10px; border-radius: 99px; border: 1px solid #EF4444; z-index: 1000; pointer-events: none; }
+    @keyframes countPop { 0% { transform: scale(1.3); color: var(--teal); } 100% { transform: scale(1); } }
+    .count-done { animation: countPop 0.3s ease; }
+  </style>
+</head>
+<body>
+
+
+<div class="demo-badge">DEMO — SYNTHETIC DATA ONLY</div>
+<div class="toast-wrap" id="toasts"></div>
+
+
+<!-- INLINE SVG LOGO DEFINITION (reusable) -->
+<svg style="display:none;">
+  <symbol id="bp-logo-dark" viewBox="0 0 200 44">
+    <!-- Bridge arc with two figures -->
+    <circle cx="22" cy="10" r="5" fill="#0D9B8A"/>
+    <circle cx="40" cy="10" r="5" fill="#1B2A4A"/>
+    <path d="M17 16 Q31 4 45 16" stroke="#0D9B8A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="19" y="16" width="6" height="10" rx="3" fill="#0D9B8A"/>
+    <rect x="37" y="16" width="6" height="10" rx="3" fill="#1B2A4A"/>
+    <!-- Wordmark -->
+    <text x="58" y="20" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="#1B2A4A">Bridge</text>
+    <text x="107" y="20" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="#0D9B8A">Point</text>
+    <text x="58" y="32" font-family="system-ui,-apple-system,sans-serif" font-weight="400" font-size="8" fill="#9CA3AF" letter-spacing="1">by Aether Intelligence</text>
+  </symbol>
+  <symbol id="bp-logo-light" viewBox="0 0 200 44">
+    <circle cx="22" cy="10" r="5" fill="#0D9B8A"/>
+    <circle cx="40" cy="10" r="5" fill="white"/>
+    <path d="M17 16 Q31 4 45 16" stroke="#0D9B8A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="19" y="16" width="6" height="10" rx="3" fill="#0D9B8A"/>
+    <rect x="37" y="16" width="6" height="10" rx="3" fill="white"/>
+    <text x="58" y="20" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="white">Bridge</text>
+    <text x="107" y="20" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="#0D9B8A">Point</text>
+    <text x="58" y="32" font-family="system-ui,-apple-system,sans-serif" font-weight="400" font-size="8" fill="rgba(255,255,255,0.5)" letter-spacing="1">by Aether Intelligence</text>
+  </symbol>
+</svg>
+
+
+<!-- SIDEBAR -->
+<aside id="sidebar" class="sidebar">
+  <div style="padding:18px 18px 14px; border-bottom:1px solid rgba(255,255,255,0.15);">
+    <svg width="170" height="44"><use href="#bp-logo-light"/></svg>
+  </div>
+  <nav style="flex:1;padding:10px 0;">
+    <button class="sidebar-link" data-screen="screen-dashboard"><i data-lucide="layout-dashboard" style="width:15px;height:15px;"></i>Dashboard</button>
+    <button class="sidebar-link" data-screen="screen-dashboard"><i data-lucide="users" style="width:15px;height:15px;"></i>Patients</button>
+    <button class="sidebar-link" data-screen="screen-referrals"><i data-lucide="send" style="width:15px;height:15px;"></i>Referrals</button>
+    <button class="sidebar-link" data-screen="screen-analytics"><i data-lucide="bar-chart-2" style="width:15px;height:15px;"></i>Analytics</button>
+    <button class="sidebar-link" data-screen="screen-settings"><i data-lucide="settings" style="width:15px;height:15px;"></i>Settings</button>
+  </nav>
+  <div style="padding:14px 16px;border-top:1px solid rgba(255,255,255,0.15);">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:34px;height:34px;border-radius:99px;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-size:0.75rem;font-weight:700;flex-shrink:0;">SC</div>
+      <div>
+        <div style="color:white;font-size:0.82rem;font-weight:600;">Dr. Sarah Chen</div>
+        <div style="color:rgba(255,255,255,0.45);font-size:0.7rem;">Kern County MCP</div>
+      </div>
+    </div>
+    <button class="logout-btn" style="margin-top:10px;color:rgba(255,255,255,0.45);font-size:0.72rem;background:none;border:none;cursor:pointer;padding:0;">Sign Out</button>
+  </div>
+</aside>
+
+
+<!-- ===== LOGIN ===== -->
+<div id="screen-login" class="screen active">
+  <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#1B2A4A 0%,#0D3B5E 55%,#0D9B8A 100%);padding:24px;">
+    <div style="background:white;border-radius:18px;padding:40px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.28);">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="display:flex;justify-content:center;margin-bottom:8px;">
+          <svg width="190" height="50"><use href="#bp-logo-dark"/></svg>
+        </div>
+        <div style="font-size:0.8rem;color:#6B7280;margin-top:4px;">Clinician Portal — Powered by Aether Intelligence</div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:#374151;">Email Address</label>
+        <input type="email" value="demo@clinic.org" style="width:100%;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:20px;">
+        <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:#374151;">Password</label>
+        <input type="password" value="demo1234" style="width:100%;box-sizing:border-box;">
+      </div>
+      <button id="btnLogin" class="btn-navy" style="width:100%;justify-content:center;padding:12px;font-size:0.96rem;">Sign In to Portal</button>
+      <div style="margin-top:14px;background:#F4F6FA;border-radius:8px;padding:10px 14px;text-align:center;font-size:0.75rem;color:#6B7280;">
+        Demo: <span style="color:var(--teal);font-weight:600;">demo@clinic.org</span> / <span style="color:var(--teal);font-weight:600;">demo1234</span>
+      </div>
+      <div style="margin-top:14px;text-align:center;font-size:0.7rem;color:#9CA3AF;">HIPAA-compliant · 256-bit encryption · SOC 2 Type II</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== DASHBOARD ===== -->
+<div id="screen-dashboard" class="screen">
+  <div class="topnav main-wrap">
+    <div>
+      <div style="font-size:1rem;font-weight:800;color:var(--navy);">Patient Dashboard</div>
+      <div style="font-size:0.75rem;color:#6B7280;margin-top:1px;">Kern County — Central Valley MCP Network</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:0.72rem;background:var(--teal-light);color:var(--teal);padding:4px 11px;border-radius:99px;font-weight:600;">Last sync: 2 min ago</span>
+      <button class="btn-primary" onclick="showToast('Data refreshed successfully')"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>Refresh</button>
+      <button class="logout-btn btn-outline">Logout</button>
+    </div>
+  </div>
+  <div style="padding:22px 26px;" class="main-wrap">
+    <!-- Alert Banner -->
+    <div style="background:#FEF3C7;border:1.5px solid #F59E0B;border-radius:12px;padding:13px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+      <i data-lucide="alert-triangle" style="width:19px;height:19px;color:#D97706;flex-shrink:0;"></i>
+      <div>
+        <span style="font-weight:700;font-size:0.87rem;color:#92400E;">2 patients have unenrollment gaps</span>
+        <span style="font-size:0.8rem;color:#92400E;margin-left:8px;">These patients qualify for additional benefits and are not yet enrolled.</span>
+      </div>
+    </div>
+    <!-- Animated Stat Cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;">
+      <div class="stat-card stagger">
+        <div style="font-size:1.9rem;font-weight:800;color:var(--navy);line-height:1;"><span class="counter-num" data-target="24">0</span></div>
+        <div style="font-size:0.75rem;color:#6B7280;margin-top:5px;">Patients Today</div>
+        <div style="margin-top:8px;height:3px;border-radius:99px;background:#E5E7EB;"><div style="width:80%;height:100%;background:var(--navy);border-radius:99px;"></div></div>
+      </div>
+      <div class="stat-card stagger">
+        <div style="font-size:1.9rem;font-weight:800;color:#EF4444;line-height:1;"><span class="counter-num" data-target="2">0</span></div>
+        <div style="font-size:0.75rem;color:#6B7280;margin-top:5px;">Enrollment Gaps</div>
+        <div style="margin-top:8px;height:3px;border-radius:99px;background:#E5E7EB;"><div style="width:20%;height:100%;background:#EF4444;border-radius:99px;"></div></div>
+      </div>
+      <div class="stat-card stagger">
+        <div style="font-size:1.9rem;font-weight:800;color:var(--green);line-height:1;"><span class="counter-num" data-target="18">0</span></div>
+        <div style="font-size:0.75rem;color:#6B7280;margin-top:5px;">Fully Enrolled</div>
+        <div style="margin-top:8px;height:3px;border-radius:99px;background:#E5E7EB;"><div style="width:75%;height:100%;background:var(--green);border-radius:99px;"></div></div>
+      </div>
+      <div class="stat-card stagger">
+        <div style="font-size:1.9rem;font-weight:800;color:var(--teal);line-height:1;"><span class="counter-num" data-target="3">0</span></div>
+        <div style="font-size:0.75rem;color:#6B7280;margin-top:5px;">Referrals Sent</div>
+        <div style="margin-top:8px;height:3px;border-radius:99px;background:#E5E7EB;"><div style="width:30%;height:100%;background:var(--teal);border-radius:99px;"></div></div>
+      </div>
+    </div>
+    <!-- Search -->
+    <div style="position:relative;max-width:460px;margin-bottom:18px;">
+      <i data-lucide="search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#9CA3AF;pointer-events:none;"></i>
+      <input id="patientSearch" type="text" placeholder="Search patients by name or ID..." style="width:100%;box-sizing:border-box;padding-left:38px;">
+    </div>
+    <!-- Patient Cards -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;" id="patientCards">
+      <div class="patient-card has-gap stagger" data-name="Maria Gonzalez" onclick="goTo('screen-maria')">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:40px;height:40px;border-radius:99px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:white;font-size:0.75rem;font-weight:700;flex-shrink:0;">MG</div>
+            <div><div style="font-weight:700;font-size:0.9rem;color:var(--navy);">Maria Gonzalez</div><div style="font-size:0.72rem;color:#6B7280;">DOB: 03/14/1994 · ID: P-00412</div></div>
+          </div>
+          <span class="badge-gap">⚠ Gap</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+          <span class="badge-enrolled">Medi-Cal ✓</span>
+          <span class="badge-eligible">WIC — Not Enrolled</span>
+          <span class="badge-eligible">CalFresh — Not Enrolled</span>
+        </div>
+        <button onclick="event.stopPropagation();goTo('screen-maria')" style="width:100%;background:var(--teal);color:white;border:none;border-radius:7px;padding:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">View &amp; Refer →</button>
+      </div>
+      <div class="patient-card has-gap stagger" data-name="Aisha Johnson" onclick="goTo('screen-aisha')">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:40px;height:40px;border-radius:99px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:white;font-size:0.75rem;font-weight:700;flex-shrink:0;">AJ</div>
+            <div><div style="font-weight:700;font-size:0.9rem;color:var(--navy);">Aisha Johnson</div><div style="font-size:0.72rem;color:#6B7280;">DOB: 07/22/1997 · ID: P-00387</div></div>
+          </div>
+          <span class="badge-gap">⚠ Gap</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+          <span class="badge-enrolled">Medi-Cal ✓</span>
+          <span class="badge-enrolled">WIC ✓</span>
+          <span class="badge-eligible">CalFresh — Not Enrolled</span>
+        </div>
+        <button onclick="event.stopPropagation();goTo('screen-aisha')" style="width:100%;background:var(--teal);color:white;border:none;border-radius:7px;padding:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">View &amp; Refer →</button>
+      </div>
+      <div class="patient-card stagger" data-name="Rosa Lopez" onclick="goTo('screen-rosa')">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:40px;height:40px;border-radius:99px;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-size:0.75rem;font-weight:700;flex-shrink:0;">RL</div>
+            <div><div style="font-weight:700;font-size:0.9rem;color:var(--navy);">Rosa Lopez</div><div style="font-size:0.72rem;color:#6B7280;">DOB: 11/05/1992 · ID: P-00399</div></div>
+          </div>
+          <span class="badge-complete">✓ Complete</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+          <span class="badge-enrolled">Medi-Cal ✓</span><span class="badge-enrolled">WIC ✓</span><span class="badge-enrolled">CalFresh ✓</span>
+        </div>
+        <button onclick="event.stopPropagation();goTo('screen-rosa')" style="width:100%;background:var(--navy);color:white;border:none;border-radius:7px;padding:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">View Profile →</button>
+      </div>
+      <div class="patient-card stagger" data-name="Dana Williams" onclick="goTo('screen-dana')">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:40px;height:40px;border-radius:99px;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-size:0.75rem;font-weight:700;flex-shrink:0;">DW</div>
+            <div><div style="font-weight:700;font-size:0.9rem;color:var(--navy);">Dana Williams</div><div style="font-size:0.72rem;color:#6B7280;">DOB: 05/18/1999 · ID: P-00421</div></div>
+          </div>
+          <span class="badge-complete">✓ Complete</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+          <span class="badge-enrolled">Medi-Cal ✓</span><span class="badge-enrolled">WIC ✓</span><span class="badge-enrolled">CalFresh ✓</span>
+        </div>
+        <button onclick="event.stopPropagation();goTo('screen-dana')" style="width:100%;background:var(--navy);color:white;border:none;border-radius:7px;padding:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">View Profile →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== MARIA PROFILE ===== -->
+<div id="screen-maria" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Patient Profile</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:900px;" class="main-wrap">
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:54px;height:54px;border-radius:99px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1rem;flex-shrink:0;">MG</div>
+        <div style="flex:1;">
+          <div style="font-size:1.15rem;font-weight:800;color:var(--navy);">Maria Gonzalez</div>
+          <div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">DOB: March 14, 1994 · Age: 32 · ID: P-00412 · 28 weeks pregnant · Kern County, CA</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:0.7rem;color:#6B7280;">API Sync</div>
+          <div style="font-size:0.75rem;font-weight:600;color:var(--teal);">May 24, 2026 · 09:14 AM</div>
+          <div style="font-size:0.7rem;color:#6B7280;">DHCS Enrollments API</div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:0.75rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Benefits Enrollment Status</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;">
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">Medi-Cal</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span><div style="font-size:0.7rem;color:#6B7280;margin-top:8px;">Enrolled: Jan 3, 2026</div></div>
+      <div class="enroll-card amber"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#92400E;">WIC</span><i data-lucide="alert-circle" style="width:16px;height:16px;color:var(--amber);"></i></div><span class="badge-eligible">Eligible — Not Enrolled</span><div style="font-size:0.7rem;font-weight:600;color:#D97706;margin-top:8px;">Action required</div></div>
+      <div class="enroll-card amber"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#92400E;">CalFresh</span><i data-lucide="alert-circle" style="width:16px;height:16px;color:var(--amber);"></i></div><span class="badge-eligible">Eligible — Not Enrolled</span><div style="font-size:0.7rem;font-weight:600;color:#D97706;margin-top:8px;">Action required</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:0.78rem;font-weight:700;color:#374151;margin-bottom:8px;">Clinical Notes</div>
+      <div style="font-size:0.83rem;color:#374151;background:#F4F6FA;border-radius:8px;padding:11px;">Patient is 28 weeks pregnant. Transportation barrier noted — lives 14 miles from nearest WIC office. Expressed interest in food assistance programs.</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      <button class="btn-primary" onclick="goTo('screen-referral')"><i data-lucide="file-plus" style="width:14px;height:14px;"></i>Generate WIC Referral</button>
+      <button class="btn-outline" onclick="showToast('CalFresh referral form opened')"><i data-lucide="file-plus" style="width:14px;height:14px;"></i>Generate CalFresh Referral</button>
+      <button class="btn-outline" onclick="showToast('Notes saved successfully')"><i data-lucide="save" style="width:14px;height:14px;"></i>Save Notes</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== AISHA PROFILE ===== -->
+<div id="screen-aisha" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Patient Profile</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:900px;" class="main-wrap">
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:54px;height:54px;border-radius:99px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1rem;flex-shrink:0;">AJ</div>
+        <div><div style="font-size:1.15rem;font-weight:800;color:var(--navy);">Aisha Johnson</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">DOB: July 22, 1997 · ID: P-00387 · 24 weeks pregnant · First-time mother · Kern County, CA</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;">
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">Medi-Cal</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">WIC</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card amber"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#92400E;">CalFresh</span><i data-lucide="alert-circle" style="width:16px;height:16px;color:var(--amber);"></i></div><span class="badge-eligible">Eligible — Not Enrolled</span><div style="font-size:0.7rem;font-weight:600;color:#D97706;margin-top:8px;">Action required</div></div>
+    </div>
+    <div style="background:#FEF3C7;border:1.5px solid #F59E0B;border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;">
+      <i data-lucide="alert-triangle" style="width:17px;height:17px;color:#D97706;flex-shrink:0;"></i>
+      <span style="font-size:0.83rem;color:#92400E;font-weight:600;">CalFresh gap detected. Patient expressed concern about food security post-delivery.</span>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" onclick="showToast('CalFresh referral generated for Aisha Johnson')"><i data-lucide="file-plus" style="width:14px;height:14px;"></i>Generate CalFresh Referral</button>
+      <button class="btn-outline" onclick="showToast('Notes saved')"><i data-lucide="save" style="width:14px;height:14px;"></i>Save Notes</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== ROSA PROFILE ===== -->
+<div id="screen-rosa" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Patient Profile</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:900px;" class="main-wrap">
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:54px;height:54px;border-radius:99px;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1rem;flex-shrink:0;">RL</div>
+        <div><div style="font-size:1.15rem;font-weight:800;color:var(--navy);">Rosa Lopez</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">DOB: November 5, 1992 · ID: P-00399 · 34 weeks pregnant · Kern County, CA</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;">
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">Medi-Cal</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">WIC</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">CalFresh</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+    </div>
+    <div style="background:#D1FAE5;border:1.5px solid var(--green);border-radius:10px;padding:14px 18px;display:flex;gap:10px;align-items:center;">
+      <i data-lucide="check-circle" style="width:19px;height:19px;color:var(--green);flex-shrink:0;"></i>
+      <span style="font-size:0.88rem;color:#065F46;font-weight:700;">All Benefits Active — No enrollment gaps detected. Follow-up scheduled week 36.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== DANA PROFILE ===== -->
+<div id="screen-dana" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Patient Profile</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:900px;" class="main-wrap">
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:54px;height:54px;border-radius:99px;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1rem;flex-shrink:0;">DW</div>
+        <div><div style="font-size:1.15rem;font-weight:800;color:var(--navy);">Dana Williams</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">DOB: May 18, 1999 · ID: P-00421 · 16 weeks pregnant · Kern County, CA</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;">
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">Medi-Cal</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">WIC</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Enrolled</span></div>
+      <div class="enroll-card green"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700;font-size:0.85rem;color:#065F46;">CalFresh</span><i data-lucide="check-circle" style="width:16px;height:16px;color:var(--green);"></i></div><span class="badge-enrolled">Recently Enrolled</span></div>
+    </div>
+    <div style="background:#D1FAE5;border:1.5px solid var(--green);border-radius:10px;padding:14px 18px;display:flex;gap:10px;align-items:center;">
+      <i data-lucide="check-circle" style="width:19px;height:19px;color:var(--green);flex-shrink:0;"></i>
+      <span style="font-size:0.88rem;color:#065F46;font-weight:700;">All Benefits Active — Transportation assistance requested at last visit.</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== REFERRALS ===== -->
+<div id="screen-referrals" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Submitted Referrals</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:700px;" class="main-wrap">
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:700;color:var(--navy);">Maria Gonzalez</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">Program: WIC · Submitted May 20, 2026</div></div><span style="background:#DBEAFE;color:#1E40AF;padding:4px 12px;border-radius:99px;font-size:0.72rem;font-weight:700;">Submitted</span></div>
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:700;color:var(--navy);">Aisha Johnson</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">Program: CalFresh · Submitted May 18, 2026</div></div><span class="badge-gap">Pending</span></div>
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-weight:700;color:var(--navy);">Dana Williams</div><div style="font-size:0.78rem;color:#6B7280;margin-top:3px;">Program: WIC · Submitted May 15, 2026</div></div><span class="badge-enrolled">Confirmed</span></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== ANALYTICS ===== -->
+<div id="screen-analytics" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Analytics</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:900px;" class="main-wrap">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px;">
+      <div class="stat-card" style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:var(--navy);">47</div><div style="font-size:0.75rem;color:#6B7280;margin-top:4px;">Total Referrals</div></div>
+      <div class="stat-card" style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:var(--teal);">31</div><div style="font-size:0.75rem;color:#6B7280;margin-top:4px;">Enrollment Gaps Closed</div></div>
+      <div class="stat-card" style="text-align:center;"><div style="font-size:2rem;font-weight:800;color:var(--navy);">4.2</div><div style="font-size:0.75rem;color:#6B7280;margin-top:4px;">Avg Days to Enroll</div></div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.75rem;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;">Monthly Referrals — 2026</div>
+      <svg viewBox="0 0 500 180" style="width:100%;height:180px;" preserveAspectRatio="none">
+        <line x1="30" y1="10" x2="30" y2="160" stroke="#E5E7EB" stroke-width="1"/>
+        <line x1="30" y1="160" x2="490" y2="160" stroke="#E5E7EB" stroke-width="1"/>
+        <rect x="50" y="148" width="60" height="12" fill="#0D9B8A" rx="3"/><text x="80" y="175" font-size="11" fill="#6B7280" text-anchor="middle">Jan</text><text x="55" y="145" font-size="10" fill="#6B7280">2</text>
+        <rect x="130" y="130" width="60" height="30" fill="#0D9B8A" rx="3"/><text x="160" y="175" font-size="11" fill="#6B7280" text-anchor="middle">Feb</text><text x="135" y="127" font-size="10" fill="#6B7280">4</text>
+        <rect x="210" y="105" width="60" height="55" fill="#0D9B8A" rx="3"/><text x="240" y="175" font-size="11" fill="#6B7280" text-anchor="middle">Mar</text><text x="215" y="102" font-size="10" fill="#6B7280">7</text>
+        <rect x="290" y="78" width="60" height="82" fill="#0D9B8A" rx="3"/><text x="320" y="175" font-size="11" fill="#6B7280" text-anchor="middle">Apr</text><text x="295" y="75" font-size="10" fill="#6B7280">10</text>
+        <rect x="370" y="48" width="60" height="112" fill="#1B2A4A" rx="3"/><text x="400" y="175" font-size="11" fill="#6B7280" text-anchor="middle">May</text><text x="375" y="45" font-size="10" fill="#6B7280">14</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== SETTINGS ===== -->
+<div id="screen-settings" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-dashboard')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Dashboard</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Provider Settings</div>
+    <button class="logout-btn btn-outline">Logout</button>
+  </div>
+  <div style="padding:22px 26px;max-width:580px;" class="main-wrap">
+    <div class="card">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div><label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;color:#374151;">Provider Name</label><input type="text" value="Dr. Sarah Chen" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;color:#374151;">Clinic / Organization</label><input type="text" value="Kern County MCP" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;color:#374151;">NPI Number</label><input type="text" value="1234567890" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;color:#374151;">Email</label><input type="text" value="sarah.chen@kernmcp.org" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div style="padding-top:8px;border-top:1.5px solid #E5E7EB;">
+          <button class="btn-primary" onclick="showToast('Settings saved successfully')"><i data-lucide="save" style="width:14px;height:14px;"></i>Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== REFERRAL FORM ===== -->
+<div id="screen-referral" class="screen">
+  <div class="topnav main-wrap">
+    <button onclick="goTo('screen-maria')" style="display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:600;font-size:0.85rem;background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i>Back to Patient</button>
+    <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">WIC Referral Form</div>
+    <span style="font-size:0.72rem;background:var(--teal-light);color:var(--teal);padding:4px 10px;border-radius:99px;font-weight:600;">⚡ Auto-populated</span>
+  </div>
+  <div style="padding:22px 26px;max-width:680px;" class="main-wrap">
+    <div class="card">
+      <div style="margin-bottom:18px;">
+        <div style="font-size:1rem;font-weight:800;color:var(--navy);">WIC Referral Form</div>
+        <div style="font-size:0.75rem;color:#6B7280;margin-top:3px;">Pre-populated from Medi-Cal enrollment data via DHCS Enrollments API</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Full Name</label><input type="text" value="Maria Gonzalez" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Date of Birth</label><input type="text" value="03/14/1994" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Medi-Cal ID</label><input type="text" value="MC-2026-00412" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Pregnancy Status</label><input type="text" value="Pregnant — 28 weeks" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">County</label><input type="text" value="Kern County, CA" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+        <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Referring Provider</label><input type="text" value="Dr. Sarah Chen, MD" style="width:100%;box-sizing:border-box;background:#F9FAFB;" readonly></div>
+      </div>
+      <div style="border-top:1.5px solid #E5E7EB;padding-top:12px;margin-bottom:12px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:8px;">Clinical Assessment</div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.83rem;color:#374151;cursor:pointer;"><input type="checkbox" checked style="border:none;padding:0;width:15px;height:15px;"> Nutritional Risk: Pregnant/Postpartum</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.83rem;color:#374151;cursor:pointer;"><input type="checkbox" checked style="border:none;padding:0;width:15px;height:15px;"> Breastfeeding Support Needed</label>
+        </div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;color:#374151;">Additional Notes</label>
+        <textarea style="width:100%;box-sizing:border-box;" rows="3" placeholder="Transportation barrier noted — 14 miles from nearest WIC office..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" onclick="submitReferral()"><i data-lucide="send" style="width:14px;height:14px;"></i>Submit to WIC Office</button>
+        <button class="btn-outline" onclick="showToast('Referral downloaded as PDF')"><i data-lucide="download" style="width:14px;height:14px;"></i>Download PDF</button>
+      </div>
+      <div style="font-size:0.7rem;color:#9CA3AF;margin-top:10px;">Generated via Aether Enrollments API · DEMO — Synthetic Data Only</div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('active'); window.scrollTo(0,0); }
+    const sb = document.getElementById('sidebar');
+    id === 'screen-login' ? sb.classList.remove('visible') : sb.classList.add('visible');
+    if (id === 'screen-dashboard') runCounters();
+    lucide.createIcons();
+  }
+
+
+  function showToast(msg) {
+    const c = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' + msg;
+    c.appendChild(t);
+    setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity 0.4s'; setTimeout(()=>t.remove(),400); }, 3000);
+  }
+
+
+  function submitReferral() {
+    showToast('Referral submitted to Kern County WIC Office ✓');
+    setTimeout(()=>goTo('screen-dashboard'), 1800);
+  }
+
+
+  function animateCounter(el, target, duration) {
+    let start = 0;
+    const step = Math.ceil(target / (duration / 30));
+    const timer = setInterval(() => {
+      start = Math.min(start + step, target);
+      el.textContent = start;
+      if (start >= target) { clearInterval(timer); el.classList.add('count-done'); }
+    }, 30);
+  }
+
+
+  function runCounters() {
+    document.querySelectorAll('.counter-num').forEach(el => {
+      el.textContent = '0';
+      el.classList.remove('count-done');
+      animateCounter(el, parseInt(el.dataset.target), 800);
+    });
+  }
+
+
+  document.getElementById('btnLogin').addEventListener('click', () => goTo('screen-dashboard'));
+
+
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.logout-btn')) goTo('screen-login');
+    const sl = e.target.closest('[data-screen]');
+    if (sl && sl.dataset.screen) goTo(sl.dataset.screen);
+  });
+
+
+  document.getElementById('patientSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#patientCards .patient-card').forEach(c => {
+      c.style.display = c.dataset.name.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+
+
+  lucide.createIcons();
+</script>
+</body>
+</html>
